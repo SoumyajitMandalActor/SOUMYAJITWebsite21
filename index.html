@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Soumyajit Mandal — Technology Builder & Portfolio</title>
+
+    <!-- Tailwind CSS CDN for responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js r128 for 3D Minecraft World & Characters -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Tone.js for procedural sound effects (zero external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <!-- Google Fonts: Inter (clean portfolio typography), Cinzel Decorative & Orbitron (fire name) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Inter:wght@300;400;500;600;700;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+
+    <!-- Tailwind Custom Theme Configuration -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Orbitron', 'sans-serif'],
+                        cinzel: ['Cinzel Decorative', 'serif']
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #07050c;
+            color: #f3f1f7;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+
+        #stage-container {
+            position: relative;
+            width: 100%;
+            height: 100svh;
+            min-height: 600px;
+            overflow: hidden;
+            background-color: #0b0710;
+        }
+
+        #three-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            cursor: grab;
+            touch-action: pan-y;
+        }
+
+        #three-canvas:active {
+            cursor: grabbing;
+        }
+
+        #fire-canvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .hero-vignette {
+            position: absolute;
+            inset: 0;
+            z-index: 3;
+            pointer-events: none;
+            background:
+                radial-gradient(circle at center, transparent 46%, rgba(7, 5, 12, 0.58) 100%),
+                linear-gradient(to bottom, rgba(7, 5, 12, 0.45) 0%, transparent 18%, transparent 78%, #07050c 100%);
+        }
+
+        .game-btn {
+            background: linear-gradient(135deg, rgba(28, 20, 40, 0.84), rgba(14, 10, 24, 0.92));
+            border: 1.5px solid rgba(255, 160, 65, 0.42);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .game-btn:hover {
+            transform: translateY(-2px);
+            border-color: rgba(255, 195, 95, 0.92);
+            box-shadow: 0 8px 24px rgba(255, 110, 20, 0.35);
+        }
+
+        .game-btn:active {
+            transform: translateY(1px) scale(0.97);
+        }
+
+        .game-btn-fire {
+            background: linear-gradient(135deg, #ff6a00 0%, #ee0979 55%, #ff9a00 100%);
+            background-size: 200% 200%;
+            animation: fireShift 4s ease infinite;
+            border: 1.5px solid rgba(255, 235, 175, 0.78);
+            box-shadow: 0 6px 24px rgba(255, 90, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.35);
+        }
+
+        @keyframes fireShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.72; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.1); }
+        }
+
+        .dot-pulse {
+            animation: pulseGlow 1.5s infinite ease-in-out;
+        }
+
+        .glass-card {
+            background: linear-gradient(145deg, rgba(22, 17, 34, 0.78), rgba(12, 9, 20, 0.88));
+            border: 1px solid rgba(255, 175, 95, 0.14);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 145, 55, 0.45);
+            box-shadow: 0 16px 40px rgba(255, 95, 20, 0.14);
+        }
+
+        .tech-grid-bg {
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(255, 102, 0, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 60%, rgba(56, 189, 248, 0.07), transparent 42%),
+                linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+        }
+
+        .reveal-section {
+            opacity: 0;
+            transform: translateY(22px);
+            transition: opacity 0.65s ease-out, transform 0.65s ease-out;
+        }
+
+        .reveal-section.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-orange-500/30 selection:text-amber-200">
+
+    <!-- STICKY GLASSMORPHIC NAVIGATION BAR -->
+    <header id="navbar" class="fixed top-0 left-0 right-0 z-40 transition-all duration-300 bg-[#07050c]/60 backdrop-blur-md border-b border-white/10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <a href="#intro" class="flex items-center gap-2.5 group">
+                <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center font-display font-black text-sm text-white shadow-lg shadow-orange-500/30 group-hover:scale-105 transition-transform">
+                    SM
+                </span>
+                <span class="font-bold tracking-tight text-sm sm:text-base text-white">
+                    Soumyajit <span class="text-amber-400">Mandal</span>
+                </span>
+            </a>
+
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
+                <a href="#intro" class="hover:text-amber-400 transition-colors">Intro</a>
+                <a href="#about" class="hover:text-amber-400 transition-colors">About</a>
+                <a href="#education" class="hover:text-amber-400 transition-colors">Education</a>
+                <a href="#projects" class="hover:text-amber-400 transition-colors">Projects</a>
+                <a href="#writing" class="hover:text-amber-400 transition-colors">Writing</a>
+                <a href="#contact" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-semibold hover:brightness-110 transition-all shadow-md shadow-orange-500/25">
+                    Contact
+                </a>
+            </nav>
+
+            <button id="mobile-menu-btn" aria-label="Toggle Menu" class="md:hidden p-2.5 rounded-xl bg-white/5 border border-white/10 text-amber-200 hover:bg-white/10 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path id="menu-icon-path" stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden md:hidden bg-[#0c0816]/95 backdrop-blur-xl border-b border-white/10 px-4 pt-2 pb-5 space-y-2">
+            <a href="#intro" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-amber-400">3D Intro</a>
+            <a href="#about" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-amber-400">About Me</a>
+            <a href="#education" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-amber-400">Education</a>
+            <a href="#projects" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-amber-400">Projects</a>
+            <a href="#writing" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:bg-white/5 hover:text-amber-400">Creative Writing</a>
+            <a href="#contact" class="mobile-nav-link block px-4 py-2.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 text-center mt-2">Contact Me</a>
+        </div>
+    </header>
+
+    <!-- SECTION 1: INTERACTIVE 3D MINECRAFT STYLISH FIRE INTRO -->
+    <section id="intro" class="relative w-full">
+        <div id="stage-container">
+            <canvas id="three-canvas"></canvas>
+            <canvas id="fire-canvas"></canvas>
+            <div class="hero-vignette"></div>
+
+            <div class="absolute top-20 left-0 right-0 z-10 flex justify-center px-3 pointer-events-none">
+                <div class="bg-[#0f0a18]/70 border border-amber-400/35 backdrop-blur-md rounded-full px-4 py-1.5 flex items-center gap-2.5 text-xs sm:text-sm font-semibold text-amber-100 tracking-wide shadow-lg">
+                    <span id="phase-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 dot-pulse inline-block"></span>
+                    <span id="phase-text">Walking Closer...</span>
+                </div>
+            </div>
+
+            <div class="absolute bottom-5 sm:bottom-7 left-0 right-0 z-10 flex flex-col items-center gap-3 px-3 pointer-events-none">
+                <div class="flex flex-wrap justify-center items-center gap-2 sm:gap-3 pointer-events-auto">
+                    <button id="btn-replay" class="game-btn game-btn-fire text-white font-bold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-2xl flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Replay Intro</span>
+                    </button>
+
+                    <button id="btn-theme" class="game-btn text-amber-100 font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-2xl flex items-center gap-1.5">
+                        <span id="theme-icon">🔥</span>
+                        <span id="theme-label">Inferno Gold</span>
+                    </button>
+
+                    <button id="btn-sound" class="game-btn text-amber-100 font-semibold text-xs sm:text-sm px-3.5 sm:px-4 py-2.5 rounded-2xl flex items-center gap-1.5">
+                        <span id="sound-icon">🔇</span>
+                        <span id="sound-label">Sound Off</span>
+                    </button>
+
+                    <a href="#about" class="game-btn text-white font-semibold text-xs sm:text-sm px-4 py-2.5 rounded-2xl flex items-center gap-1.5 border-sky-400/50 hover:border-sky-300">
+                        <span>Explore Portfolio</span>
+                        <svg class="w-4 h-4 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                        </svg>
+                    </a>
+                </div>
+
+                <p class="text-[11px] sm:text-xs text-white/65 tracking-wide bg-black/40 px-3 py-1 rounded-full backdrop-blur-sm">
+                    Drag horizontally to rotate 3D camera • Scroll down for Portfolio
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- MAIN PORTFOLIO CONTENT -->
+    <main class="tech-grid-bg relative">
+        <!-- SECTION 2: PERSONAL INTRODUCTION & ABOUT ME -->
+        <section id="about" class="max-w-6xl mx-auto px-4 sm:px-6 pt-20 pb-16 sm:pt-24 sm:pb-20 reveal-section">
+            <div class="glass-card rounded-3xl p-6 sm:p-10 mb-10 relative overflow-hidden">
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-orange-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 border border-orange-400/30 text-amber-300 text-xs font-semibold tracking-wider uppercase mb-4">
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        ECE Student · Creator · Builder
+                    </div>
+
+                    <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-3">
+                        Soumyajit Mandal
+                        <span class="block sm:inline text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 sm:ml-2 text-2xl sm:text-4xl font-bold">
+                            — Technology Builder
+                        </span>
+                    </h1>
+
+                    <p class="text-lg sm:text-xl font-medium text-amber-100/95 italic border-l-4 border-orange-500 pl-4 my-5">
+                        "Turning curiosity into things that sense,think and connect."
+                    </p>
+
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                        I am an <strong class="text-white font-semibold">Electronics &amp; Communication Engineering</strong> student passionate about building at the intersection of <strong class="text-amber-300 font-medium">hardware electronics</strong> and <strong class="text-sky-300 font-medium">intelligent software</strong> continuously learning,experimenting and turning ideas into real-world connected systems.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <div class="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-8 h-full">
+                    <p class="text-xs font-bold uppercase tracking-widest text-orange-400 mb-2">About Me</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mb-4">
+                        Curiosity is my starting point.
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed mb-5">
+                        From low-level silicon and microcontrollers to smart dashboards and machine learning models.<br>I love understanding how things work beneath the surface and combining sensors,code and creativity to build practical innovations.
+                    </p>
+                    <div class="flex flex-wrap gap-2 pt-2">
+                        <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Hardware + Software</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Hands-On Prototyping</span>
+                        <span class="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-slate-200">Storyteller</span>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-orange-500/15 border border-orange-400/30 flex items-center justify-center shrink-0 text-amber-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">ECE Student</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Strong Foundation in Circuits,Signals &amp; Communication Systems.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center shrink-0 text-sky-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">Embedded Systems</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Microcontrollers,ESP32,Firmware &amp; Real-Time Sensor Interfacing.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center shrink-0 text-purple-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">AI &amp; Machine Learning</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Intelligent Analytics,Anomaly Detection &amp; Smart Edge Decisions.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center shrink-0 text-amber-300">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7C5 4 4 5 4 7zm4 4h8m-8 4h5"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">VLSI Design</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Digital architecture,Silicon Logic &amp; Integrated Circuit Design.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center shrink-0 text-emerald-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">Internet of Things (IoT)</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Connected Devices,Live Telemetry Dashboards &amp; Network Security.</p>
+                        </div>
+                    </div>
+
+                    <div class="glass-card rounded-2xl p-5 flex items-start gap-4">
+                        <div class="w-11 h-11 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center shrink-0 text-rose-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-white text-sm sm:text-base">Robotics</h3>
+                            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Autonomous Actuation,<BR>Sensing &amp; Electro-Mechanical Systems.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: EDUCATION & JOURNEY -->
+        <section id="education" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 reveal-section">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-2">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-widest text-orange-400 mb-1.5">Academic Background</p>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-white">Education &amp; Journey</h2>
+                </div>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div class="flex items-start gap-4 sm:gap-5">
+                        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-orange-500/25 to-amber-500/10 border border-orange-400/35 flex items-center justify-center shrink-0 text-amber-300">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222"/>
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="inline-block text-xs font-semibold uppercase tracking-wider text-amber-300 bg-amber-400/10 border border-amber-400/25 px-3 py-0.5 rounded-full mb-2">
+                                Undergraduate Degree
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-bold text-white">
+                                B.Tech in Electronics &amp; Communication Engineering
+                            </h3>
+                            <p class="text-slate-300 font-medium text-sm sm:text-base mt-1">
+                                Adamas University
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 text-sm text-slate-300 bg-white/5 border border-white/10 px-4 py-2.5 rounded-2xl self-start md:self-center">
+                        <svg class="w-4 h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <span>West Bengal,India</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: FEATURED PROJECTS -->
+        <section id="projects" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 reveal-section">
+            <div class="mb-8">
+                <p class="text-xs font-bold uppercase tracking-widest text-orange-400 mb-1.5">Selected Builds</p>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-white">Featured Projects</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <article class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <span class="font-display text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 to-orange-500">01</span>
+                            <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2.5 group-hover:text-amber-300 transition-colors">Smart Health Monitoring System</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                            Real-time vital-signs tracking system monitoring Heart Rate,SpO₂ and Body Temperature,Streamed seamlessly to a live connected dashboard.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-4 border-t border-white/10">
+                        <span class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-400/20 text-[11px] font-semibold text-rose-200">Heart Rate &amp; SpO₂</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">Temperature</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">Connected Dashboard</span>
+                    </div>
+                </article>
+
+                <article class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <span class="font-display text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-300 to-cyan-500">02</span>
+                            <div class="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2.5 group-hover:text-sky-300 transition-colors">Hackathon Participant <br>Neuro Track Team </h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                            An integrated Hardware-Software prototype bridging ESP32,Precision Sensors and an interactive software dashboard for real-time signal visualization.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-4 border-t border-white/10">
+                        <span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-400/20 text-[11px] font-semibold text-sky-200">ESP32</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">Sensors</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">Software Dashboard</span>
+                    </div>
+                </article>
+
+                <article class="glass-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between group">
+                    <div>
+                        <div class="flex items-center justify-between mb-5">
+                            <span class="font-display text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-300 to-fuchsia-500">03</span>
+                            <div class="w-10 h-10 rounded-xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-purple-400">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                                </svg>
+                            </div>
+                        </div>
+                        <h3 class="text-xl font-bold text-white mb-2.5 group-hover:text-purple-300 transition-colors">AI-Driven IoT Cybersecurity Presentation</h3>
+                        <p class="text-slate-300 text-sm leading-relaxed mb-6">
+                            Machine Learning-powered threat detection engine engineered to safeguard IoT networks with real-time anomaly identification and intelligent response.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-4 border-t border-white/10">
+                        <span class="px-2.5 py-1 rounded-lg bg-purple-500/10 border border-purple-400/20 text-[11px] font-semibold text-purple-200">ML Threat Detection</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">IoT Security</span>
+                        <span class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-semibold text-slate-300">Intelligent Response</span>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- SECTION 5: CREATIVE WRITING -->
+        <section id="writing" class="max-w-6xl mx-auto px-4 sm:px-6 py-12 sm:py-16 reveal-section">
+            <div class="glass-card rounded-3xl p-6 sm:p-10 relative overflow-hidden border-rose-500/25">
+                <div class="absolute -bottom-24 -left-24 w-72 h-72 bg-rose-600/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+                    <div class="max-w-2xl">
+                        <p class="text-xs font-bold uppercase tracking-widest text-rose-400 mb-2">Creative Writing</p>
+                        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-4">Stories Beyond Technology</h2>
+                        <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                            Beyond circuits and code,I explore imagination through <strong class="text-white">Creative Writing</strong> and atmospheric <strong class="text-rose-300">Horror Storytelling</strong>—Crafting suspenseful narratives that linger long after the last line.
+                        </p>
+                    </div>
+
+                    <div class="bg-[#140a16]/90 border border-rose-400/35 rounded-2xl p-5 sm:p-6 shrink-0 lg:max-w-sm shadow-xl">
+                        <div class="flex items-center gap-3 mb-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/>
+                                </svg>
+                            </span>
+                            <span class="text-xs font-bold uppercase tracking-wider text-rose-300">Featured Storyteller</span>
+                        </div>
+                        <p class="text-sm text-slate-200 leading-relaxed">
+                            Original horror story selected &amp; featured on the <strong class="text-white">Pretkotha</strong> YouTube platform.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: CONTACT & FOOTER -->
+        <section id="contact" class="max-w-6xl mx-auto px-4 sm:px-6 pt-12 pb-20 reveal-section">
+            <div class="glass-card rounded-3xl p-8 sm:p-12 text-center relative overflow-hidden">
+                <div class="absolute inset-0 bg-gradient-to-b from-orange-500/5 via-transparent to-transparent pointer-events-none"></div>
+                <div class="relative z-10 max-w-2xl mx-auto">
+                    <p class="text-xs font-bold uppercase tracking-widest text-orange-400 mb-2">Get In Touch</p>
+                    <h2 class="text-2xl sm:text-4xl font-extrabold text-white mb-3">Let's Build Something Meaningful</h2>
+                    <p class="text-slate-300 text-sm sm:text-base mb-8">
+                        Open for <strong class="text-white">Collaboration</strong>,<strong class="text-white">Project Discussions</strong> and <strong class="text-white">Opportunities</strong>.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                        <a href="mailto:sm9175955@gmail.com" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-gradient-to-r from-orange-500 to-amber-500 text-slate-950 font-bold text-sm sm:text-base hover:brightness-110 transition-all shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                            <span>sm9175955@gmail.com</span>
+                        </a>
+
+                        <button id="btn-copy-email" type="button" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/15 text-amber-200 font-semibold text-sm sm:text-base transition-all flex items-center justify-center gap-2">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                            <span id="copy-btn-text">Copy Email</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <footer class="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs sm:text-sm text-slate-400">
+                <p>© <span id="year-span">2026</span> Soumyajit Mandal · Technology Builder</p>
+                <a href="#intro" id="back-to-top" class="inline-flex items-center gap-1.5 text-amber-300 hover:text-amber-200 font-medium transition-colors">
+                    <span>Back to 3D Fire Intro</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+                    </svg>
+                </a>
+            </footer>
+        </section>
+    </main>
+
+    <div id="toast" class="fixed bottom-6 right-4 sm:right-6 z-50 translate-y-20 opacity-0 pointer-events-none transition-all duration-300 bg-[#140e22] border border-amber-400/50 text-amber-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-2.5 text-sm font-medium">
+        <span class="text-amber-400">✓</span>
+        <span id="toast-msg">Email copied to clipboard!</span>
+    </div>
+
+    <script>
+        const TARGET_FIRST_NAME = "SOUMYAJIT";
+        const TARGET_LAST_NAME = "MANDAL";
+
+        const FIRE_THEMES = [
+            {
+                name: "Inferno Gold",
+                icon: "🔥",
+                lightColor: 0xff6b1a,
+                sparkHex: ["#fff7cc", "#ffd04d", "#ff7700", "#ff2a00"],
+                gradStops: ["#fff8d6", "#ffcc33", "#ff6600", "#c91800"],
+                strokeColor: "#ffae00",
+                glowColor: "rgba(255, 85, 0, 0.95)",
+                skyNight: new THREE.Color(0x1b0b12)
+            },
+            {
+                name: "Blue Plasma",
+                icon: "⚡",
+                lightColor: 0x1aa3ff,
+                sparkHex: ["#ffffff", "#a6f0ff", "#1cb5ff", "#0044ff"],
+                gradStops: ["#ffffff", "#99f2ff", "#00aaff", "#0033cc"],
+                strokeColor: "#4de1ff",
+                glowColor: "rgba(0, 175, 255, 0.95)",
+                skyNight: new THREE.Color(0x071224)
+            },
+            {
+                name: "Phoenix Rose",
+                icon: "✨",
+                lightColor: 0xff2e88,
+                sparkHex: ["#fff0f6", "#ff99cc", "#ff2e88", "#9900cc"],
+                gradStops: ["#fff5fa", "#ffb3e6", "#ff2a85", "#7a00b3"],
+                strokeColor: "#ff66b2",
+                glowColor: "rgba(255, 30, 130, 0.95)",
+                skyNight: new THREE.Color(0x1d081e)
+            }
+        ];
+
+        let currentThemeIdx = 0;
+        const T_WALK_END = 3.2;
+        const T_REACH_END = 4.35;
+        const T_HOLD_TOUCH = 5.10;
+        const T_SEPARATE_END = 6.50;
+
+        let scene, camera, renderer;
+        let stageContainer, threeCanvas, fireCanvas, fctx;
+        let sunLight, ambientLight, firePointLight;
+        let cloudsGroup, starsPoints, shockwaveMesh, touchOrbMesh, burstParticles3D;
+        let girlRig, boyRig;
+        let soundEnabled = false, audioReady = false;
+        let synthChime, synthStep, noiseWhoosh, synthPad;
+        let isHeroInView = true;
+
+        let isDragging = false;
+        let prevPointer = { x: 0, y: 0 };
+        let userOrbitYaw = 0, userOrbitPitch = 0;
+
+        let animTime = 0, lastFrameTime = 0, lastFootstepTime = 0;
+        let touchTriggered = false, revealTriggered = false;
+        let currentPhaseLabel = "";
+
+        let fireParticles = [], emberParticles = [], burstSparks2D = [], textEmitPoints = [];
+        let fireRevealProgress = 0, screenFlashAlpha = 0;
+
+        const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+        const lerp = (a, b, t) => a + (b - a) * t;
+        const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+        const easeInOutCubic = (t) => {
+            t = clamp(t, 0, 1);
+            return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+        };
+
+        function makePixelTexture(size, drawFn) {
+            const c = document.createElement('canvas');
+            c.width = size; c.height = size;
+            const ctx = c.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+            drawFn(ctx, size);
+            const tex = new THREE.CanvasTexture(c);
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            return tex;
+        }
+
+        function createGrassTopTexture() {
+            return makePixelTexture(16, (ctx, s) => {
+                const greens = ['#63a839', '#6db640', '#5b9c33', '#75bf45', '#55942e'];
+                for (let y = 0; y < s; y++)
+                    for (let x = 0; x < s; x++) {
+                        ctx.fillStyle = greens[(x * 7 + y * 13 + (x ^ y)) % greens.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+            });
+        }
+
+        function createGrassSideTexture() {
+            return makePixelTexture(16, (ctx, s) => {
+                const dirts = ['#7c5534', '#865d3a', '#6f4b2d', '#8e6440'];
+                const greens = ['#63a839', '#6db640', '#589731'];
+                for (let y = 0; y < s; y++)
+                    for (let x = 0; x < s; x++) {
+                        const grassDepth = 3 + ((x * 5 + 2) % 3);
+                        ctx.fillStyle = y < grassDepth ? greens[(x + y) % greens.length] : dirts[(x * 11 + y * 7) % dirts.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+            });
+        }
+
+        function createPathTopTexture() {
+            return makePixelTexture(16, (ctx, s) => {
+                const cols = ['#bfa065', '#c8a96e', '#b39256', '#d1b57a'];
+                for (let y = 0; y < s; y++)
+                    for (let x = 0; x < s; x++) {
+                        ctx.fillStyle = cols[(x * 3 + y * 9 + (x & y)) % cols.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+            });
+        }
+
+        function createBirchBarkTexture() {
+            return makePixelTexture(16, (ctx, s) => {
+                ctx.fillStyle = '#e7e4dc'; ctx.fillRect(0, 0, s, s);
+                ctx.fillStyle = '#d4d0c5';
+                for (let i = 0; i < 18; i++) ctx.fillRect((i * 5) % s, (i * 7) % s, 2, 1);
+                ctx.fillStyle = '#33312e';
+                [[2,3,4], [9,6,5], [1,10,5], [10,13,4], [5,1,3], [6,8,3]].forEach(([x, y, w]) => ctx.fillRect(x, y, w, 1));
+            });
+        }
+
+        function createLeavesTexture() {
+            return makePixelTexture(16, (ctx, s) => {
+                const cols = ['#3f7f29', '#4c9433', '#356d22', '#59a63c', '#2c5c1c'];
+                for (let y = 0; y < s; y++)
+                    for (let x = 0; x < s; x++) {
+                        ctx.fillStyle = cols[(x * 13 + y * 5 + (x ^ y)) % cols.length];
+                        ctx.fillRect(x, y, 1, 1);
+                    }
+            });
+        }
+
+        function createGirlFaceTexture() {
+            return makePixelTexture(16, (ctx) => {
+                ctx.fillStyle = '#ffdfc4'; ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#8b5e47';
+                ctx.fillRect(0, 0, 16, 4); ctx.fillRect(0, 4, 2, 12); ctx.fillRect(14, 4, 2, 12);
+                ctx.fillStyle = '#a47258';
+                ctx.fillRect(2, 3, 2, 2); ctx.fillRect(6, 2, 3, 3); ctx.fillRect(11, 3, 3, 2);
+                ctx.fillStyle = '#9ee7ff'; ctx.fillRect(2, 2, 2, 1);
+                ctx.fillStyle = '#ffb3d9'; ctx.fillRect(12, 2, 2, 1);
+                ctx.fillStyle = '#3d2219'; ctx.fillRect(3, 7, 3, 4); ctx.fillRect(10, 7, 3, 4);
+                ctx.fillStyle = '#734232'; ctx.fillRect(4, 9, 2, 2); ctx.fillRect(10, 9, 2, 2);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(3, 7, 1, 2); ctx.fillRect(5, 10, 1, 1); ctx.fillRect(12, 7, 1, 2); ctx.fillRect(10, 10, 1, 1);
+                ctx.fillStyle = '#ff9eb5'; ctx.fillRect(2, 11, 2, 1); ctx.fillRect(12, 11, 2, 1);
+                ctx.fillStyle = '#d96b6b'; ctx.fillRect(6, 12, 4, 2);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(7, 12, 2, 1);
+            });
+        }
+
+        function createBoyFaceTexture() {
+            return makePixelTexture(16, (ctx) => {
+                ctx.fillStyle = '#f8d2b2'; ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#e5b95c';
+                ctx.fillRect(0, 0, 16, 5); ctx.fillRect(0, 5, 2, 4); ctx.fillRect(14, 5, 2, 4);
+                ctx.fillStyle = '#f4cf78';
+                ctx.fillRect(2, 4, 3, 2); ctx.fillRect(7, 3, 3, 3); ctx.fillRect(11, 4, 3, 2);
+                ctx.fillStyle = '#cfa045'; ctx.fillRect(5, 2, 2, 2); ctx.fillRect(10, 2, 2, 2);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(3, 8, 3, 3); ctx.fillRect(10, 8, 3, 3);
+                ctx.fillStyle = '#3c291e'; ctx.fillRect(4, 8, 2, 3); ctx.fillRect(10, 8, 2, 3);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(4, 8, 1, 1); ctx.fillRect(11, 8, 1, 1);
+                ctx.fillStyle = '#b38333'; ctx.fillRect(3, 7, 3, 1); ctx.fillRect(10, 7, 3, 1);
+                ctx.fillStyle = '#ffffff'; ctx.fillRect(6, 12, 4, 1);
+                ctx.fillStyle = '#c48367'; ctx.fillRect(5, 12, 1, 1); ctx.fillRect(10, 12, 1, 1); ctx.fillRect(6, 13, 4, 1);
+            });
+        }
+
+        function createGirlTorsoTexture() {
+            return makePixelTexture(16, (ctx) => {
+                ctx.fillStyle = '#cbb7f2'; ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#b6dcfa'; ctx.fillRect(0, 2, 4, 6); ctx.fillRect(12, 6, 4, 6);
+                ctx.fillStyle = '#f8f2ff'; ctx.fillRect(5, 0, 6, 14);
+                ctx.fillStyle = '#ffd1e8'; ctx.fillRect(6, 3, 4, 2);
+                ctx.fillStyle = '#a8e6ff'; ctx.fillRect(6, 6, 4, 2);
+                ctx.fillStyle = '#fff0a6'; ctx.fillRect(6, 9, 4, 2);
+                ctx.fillStyle = '#9982c9'; ctx.fillRect(4, 0, 1, 16); ctx.fillRect(11, 0, 1, 16);
+                ctx.fillStyle = '#e5d4ff';
+                for (let i = 0; i < 14; i++) ctx.fillRect(13 - Math.floor(i * 0.75), i, 2, 2);
+            });
+        }
+
+        function createPlaidSkirtTexture() {
+            return makePixelTexture(16, (ctx) => {
+                ctx.fillStyle = '#2d2936'; ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#4b4459';
+                for (let x = 0; x < 16; x += 4) ctx.fillRect(x, 0, 2, 16);
+                for (let y = 0; y < 16; y += 4) ctx.fillRect(0, y, 16, 1);
+                ctx.fillStyle = '#f2a8d8';
+                for (let x = 1; x < 16; x += 8) ctx.fillRect(x, 0, 1, 16);
+                ctx.fillRect(0, 6, 16, 1); ctx.fillRect(0, 12, 16, 1);
+            });
+        }
+
+        function createBoyTorsoTexture() {
+            return makePixelTexture(16, (ctx) => {
+                ctx.fillStyle = '#ebe3ce'; ctx.fillRect(0, 0, 16, 16);
+                ctx.fillStyle = '#6c7c48';
+                ctx.fillRect(4, 0, 8, 2); ctx.fillRect(0, 12, 2, 4); ctx.fillRect(14, 12, 2, 4);
+                ctx.fillStyle = '#758550'; ctx.fillRect(5, 4, 6, 4);
+                ctx.fillStyle = '#ebe3ce'; ctx.fillRect(6, 5, 1, 2); ctx.fillRect(9, 5, 1, 2);
+                ctx.fillStyle = '#ddd3b8'; ctx.fillRect(3, 10, 10, 5);
+                ctx.fillStyle = '#c9be9e'; ctx.fillRect(3, 10, 10, 1);
+                ctx.fillStyle = '#4f5a36'; ctx.fillRect(6, 2, 1, 3); ctx.fillRect(9, 2, 1, 3);
+            });
+        }
+
+        function buildGirlCharacter() {
+            const root = new THREE.Group();
+            const bodyGroup = new THREE.Group();
+            root.add(bodyGroup);
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xffdfc4 });
+            const hairMat = new THREE.MeshLambertMaterial({ color: 0x8b5e47 });
+            const hairLightMat = new THREE.MeshLambertMaterial({ color: 0xa67458 });
+            const faceMat = new THREE.MeshLambertMaterial({ map: createGirlFaceTexture() });
+            const torsoFrontMat = new THREE.MeshLambertMaterial({ map: createGirlTorsoTexture() });
+            const hoodieMat = new THREE.MeshLambertMaterial({ color: 0xcab5f0 });
+            const sleeveBlueMat = new THREE.MeshLambertMaterial({ color: 0xb6dcfa });
+            const skirtMat = new THREE.MeshLambertMaterial({ map: createPlaidSkirtTexture() });
+            const sockMat = new THREE.MeshLambertMaterial({ color: 0xe9ddff });
+            const shoeMat = new THREE.MeshLambertMaterial({ color: 0xd4c2f7 });
+            const shoeSoleMat = new THREE.MeshLambertMaterial({ color: 0xf6c2e2 });
+
+            const head = new THREE.Group();
+            head.position.set(0, 1.85, 0);
+            const headMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.84, 0.84, 0.84),
+                [hairMat, hairMat, hairMat, skinMat, faceMat, hairMat]
+            );
+            headMesh.position.y = 0.42; headMesh.castShadow = true;
+            head.add(headMesh);
+
+            [-0.42, 0.42].forEach((sideX) => {
+                const bun = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.32), hairLightMat);
+                bun.position.set(sideX, 0.90, -0.05); bun.castShadow = true; head.add(bun);
+                const tie = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.35, 0.08, 0.35),
+                    new THREE.MeshLambertMaterial({ color: sideX < 0 ? 0xa3e4ff : 0xffb3da })
+                );
+                tie.position.set(sideX, 0.78, -0.05); head.add(tie);
+                const tail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.65, 0.22), hairMat);
+                tail.position.set(sideX * 1.18, 0.42, -0.18);
+                tail.rotation.z = sideX < 0 ? 0.14 : -0.14;
+                head.add(tail);
+            });
+            bodyGroup.add(head);
+
+            const torso = new THREE.Mesh(
+                new THREE.BoxGeometry(0.76, 0.86, 0.42),
+                [hoodieMat, hoodieMat, hoodieMat, hoodieMat, torsoFrontMat, hoodieMat]
+            );
+            torso.position.set(0, 1.42, 0); torso.castShadow = true; bodyGroup.add(torso);
+
+            const bag = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.14), new THREE.MeshLambertMaterial({ color: 0xe6d6ff }));
+            bag.position.set(-0.34, 1.02, 0.22); bodyGroup.add(bag);
+
+            const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.34, 0.50), skirtMat);
+            skirt.position.set(0, 0.95, 0); skirt.castShadow = true; bodyGroup.add(skirt);
+
+            function createGirlArm(isLeft) {
+                const pivot = new THREE.Group();
+                pivot.position.set(isLeft ? 0.53 : -0.53, 1.76, 0);
+                const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.62, 0.32), isLeft ? hoodieMat : sleeveBlueMat);
+                sleeve.position.y = -0.26; sleeve.castShadow = true; pivot.add(sleeve);
+                const cuff = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.10, 0.34), new THREE.MeshLambertMaterial({ color: 0xf0e8ff }));
+                cuff.position.y = -0.56; pivot.add(cuff);
+                const hand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.24), skinMat);
+                hand.position.y = -0.71; pivot.add(hand);
+                const tip = new THREE.Object3D();
+                tip.position.set(0, -0.82, 0); pivot.add(tip);
+                return { pivot, tip };
+            }
+
+            const leftArmObj = createGirlArm(true);
+            const rightArmObj = createGirlArm(false);
+            bodyGroup.add(leftArmObj.pivot); bodyGroup.add(rightArmObj.pivot);
+
+            function createGirlLeg(offsetX) {
+                const pivot = new THREE.Group();
+                pivot.position.set(offsetX, 0.88, 0);
+                const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), skinMat);
+                thigh.position.y = -0.17; pivot.add(thigh);
+                const sock = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.30, 0.30), sockMat);
+                sock.position.y = -0.49; pivot.add(sock);
+                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.20, 0.42), shoeMat);
+                shoe.position.set(0, -0.72, 0.04); shoe.castShadow = true; pivot.add(shoe);
+                const sole = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.44), shoeSoleMat);
+                sole.position.set(0, -0.84, 0.04); pivot.add(sole);
+                return pivot;
+            }
+
+            const leftLeg = createGirlLeg(0.20);
+            const rightLeg = createGirlLeg(-0.20);
+            bodyGroup.add(leftLeg); bodyGroup.add(rightLeg);
+
+            return { root, bodyGroup, head, leftArm: leftArmObj.pivot, rightArm: rightArmObj.pivot, touchTip: leftArmObj.tip, leftLeg, rightLeg };
+        }
+
+        function buildBoyCharacter() {
+            const root = new THREE.Group();
+            const bodyGroup = new THREE.Group();
+            root.add(bodyGroup);
+
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xf8d2b2 });
+            const hairMat = new THREE.MeshLambertMaterial({ color: 0xe5b95c });
+            const capDarkMat = new THREE.MeshLambertMaterial({ color: 0x3b3d35 });
+            const capCreamMat = new THREE.MeshLambertMaterial({ color: 0xe4dcc6 });
+            const faceMat = new THREE.MeshLambertMaterial({ map: createBoyFaceTexture() });
+            const torsoFrontMat = new THREE.MeshLambertMaterial({ map: createBoyTorsoTexture() });
+            const hoodieCreamMat = new THREE.MeshLambertMaterial({ color: 0xebe3ce });
+            const oliveMat = new THREE.MeshLambertMaterial({ color: 0x6c7c48 });
+            const cargoMat = new THREE.MeshLambertMaterial({ color: 0x454a3d });
+            const shoeMat = new THREE.MeshLambertMaterial({ color: 0xeae2cc });
+
+            const head = new THREE.Group();
+            head.position.set(0, 1.92, 0);
+            const headMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(0.86, 0.86, 0.86),
+                [hairMat, hairMat, hairMat, skinMat, faceMat, hairMat]
+            );
+            headMesh.position.y = 0.43; headMesh.castShadow = true; head.add(headMesh);
+
+            const capCrown = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.34, 0.92), capDarkMat);
+            capCrown.position.set(0, 0.78, -0.02); head.add(capCrown);
+            const capFrontPanel = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.24, 0.08), capCreamMat);
+            capFrontPanel.position.set(0, 0.76, -0.46); head.add(capFrontPanel);
+            const capBrim = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.08, 0.36), capDarkMat);
+            capBrim.position.set(0, 0.62, -0.58); head.add(capBrim);
+            const tuft = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.18), hairMat);
+            tuft.position.set(0, 0.72, 0.44); head.add(tuft);
+            bodyGroup.add(head);
+
+            const hpBand = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.10, 0.50), capDarkMat);
+            hpBand.position.set(0, 1.88, -0.02); bodyGroup.add(hpBand);
+            [-0.28, 0.28].forEach((hx) => {
+                const cup = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.22), capDarkMat);
+                cup.position.set(hx, 1.82, 0.22); bodyGroup.add(cup);
+                const accent = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.14, 0.24), capCreamMat);
+                accent.position.set(hx, 1.82, 0.22); bodyGroup.add(accent);
+            });
+
+            const torso = new THREE.Mesh(
+                new THREE.BoxGeometry(0.82, 0.92, 0.46),
+                [hoodieCreamMat, hoodieCreamMat, hoodieCreamMat, hoodieCreamMat, torsoFrontMat, hoodieCreamMat]
+            );
+            torso.position.set(0, 1.44, 0); torso.castShadow = true; bodyGroup.add(torso);
+
+            function createBoyArm(isLeft) {
+                const pivot = new THREE.Group();
+                pivot.position.set(isLeft ? 0.58 : -0.58, 1.82, 0);
+                const upperSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.34), hoodieCreamMat);
+                upperSleeve.position.y = -0.14; upperSleeve.castShadow = true; pivot.add(upperSleeve);
+                const lowerSleeve = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.30), oliveMat);
+                lowerSleeve.position.y = -0.46; lowerSleeve.castShadow = true; pivot.add(lowerSleeve);
+                const hand = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.22, 0.25), skinMat);
+                hand.position.y = -0.74; pivot.add(hand);
+                const tip = new THREE.Object3D();
+                tip.position.set(0, -0.85, 0); pivot.add(tip);
+                return { pivot, tip };
+            }
+
+            const leftArmObj = createBoyArm(true);
+            const rightArmObj = createBoyArm(false);
+            bodyGroup.add(leftArmObj.pivot); bodyGroup.add(rightArmObj.pivot);
+
+            function createBoyLeg(offsetX) {
+                const pivot = new THREE.Group();
+                pivot.position.set(offsetX, 0.96, 0);
+                const pant = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.68, 0.36), cargoMat);
+                pant.position.y = -0.34; pant.castShadow = true; pivot.add(pant);
+                const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.22, 0.22), new THREE.MeshLambertMaterial({ color: 0x393e33 }));
+                pocket.position.y = -0.40; pivot.add(pocket);
+                const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.44), shoeMat);
+                shoe.position.set(0, -0.78, 0.05); shoe.castShadow = true; pivot.add(shoe);
+                const shoeTrim = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.08, 0.46), oliveMat);
+                shoeTrim.position.set(0, -0.90, 0.05); pivot.add(shoeTrim);
+                return pivot;
+            }
+
+            const leftLeg = createBoyLeg(0.22);
+            const rightLeg = createBoyLeg(-0.22);
+            bodyGroup.add(leftLeg); bodyGroup.add(rightLeg);
+
+            return { root, bodyGroup, head, leftArm: leftArmObj.pivot, rightArm: rightArmObj.pivot, touchTip: rightArmObj.tip, leftLeg, rightLeg };
+        }
+
+        function buildMinecraftWorld() {
+            const world = new THREE.Group();
+            const grassTopTex = createGrassTopTexture();
+            const grassSideTex = createGrassSideTexture();
+            const pathTopTex = createPathTopTexture();
+            const birchTex = createBirchBarkTexture();
+            const leavesTex = createLeavesTexture();
+
+            grassTopTex.wrapS = grassTopTex.wrapT = THREE.RepeatWrapping;
+            grassTopTex.repeat.set(28, 22);
+            pathTopTex.wrapS = pathTopTex.wrapT = THREE.RepeatWrapping;
+            pathTopTex.repeat.set(22, 2);
+
+            const grassGround = new THREE.Mesh(
+                new THREE.BoxGeometry(36, 1, 28),
+                [
+                    new THREE.MeshLambertMaterial({ map: grassSideTex }),
+                    new THREE.MeshLambertMaterial({ map: grassSideTex }),
+                    new THREE.MeshLambertMaterial({ map: grassTopTex }),
+                    new THREE.MeshLambertMaterial({ color: 0x6f4b2d }),
+                    new THREE.MeshLambertMaterial({ map: grassSideTex }),
+                    new THREE.MeshLambertMaterial({ map: grassSideTex })
+                ]
+            );
+            grassGround.position.set(0, -0.5, -2); grassGround.receiveShadow = true; world.add(grassGround);
+
+            const pathStrip = new THREE.Mesh(new THREE.BoxGeometry(28, 0.06, 2.3), new THREE.MeshLambertMaterial({ map: pathTopTex }));
+            pathStrip.position.set(0, 0.02, 0.1); pathStrip.receiveShadow = true; world.add(pathStrip);
+
+            const river = new THREE.Mesh(
+                new THREE.BoxGeometry(30, 0.08, 3.2),
+                new THREE.MeshPhongMaterial({ color: 0x39a7e0, shininess: 90, transparent: true, opacity: 0.85 })
+            );
+            river.position.set(0, 0.01, -5.0); world.add(river);
+
+            function addVoxelTree(x, z, isBirch = true, scale = 1) {
+                const tree = new THREE.Group();
+                const trunkMat = isBirch ? new THREE.MeshLambertMaterial({ map: birchTex }) : new THREE.MeshLambertMaterial({ color: 0x6e4b2c });
+                const leafMat = new THREE.MeshLambertMaterial({ map: leavesTex });
+                for (let y = 0; y < 4; y++) {
+                    const log = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.95, 0.95), trunkMat);
+                    log.position.y = 0.48 + y * 0.95; log.castShadow = true; tree.add(log);
+                }
+                const canopy1 = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.4, 3.2), leafMat);
+                canopy1.position.y = 4.2; canopy1.castShadow = true; tree.add(canopy1);
+                const canopy2 = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1, 2.0), leafMat);
+                canopy2.position.y = 5.3; tree.add(canopy2);
+                tree.position.set(x, 0, z); tree.scale.setScalar(scale); world.add(tree);
+            }
+
+            addVoxelTree(-6.8, -3.0, true, 1.05);
+            addVoxelTree(-9.2, -7.8, false, 1.2);
+            addVoxelTree(7.4, -3.2, false, 1.0);
+            addVoxelTree(9.5, -8.2, true, 1.15);
+            addVoxelTree(0.2, -9.8, false, 0.95);
+
+            const house = new THREE.Group();
+            const wall = new THREE.Mesh(new THREE.BoxGeometry(2.8, 2.1, 2.4), new THREE.MeshLambertMaterial({ color: 0xb99463 }));
+            wall.position.y = 1.05; house.add(wall);
+            const roof = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 2.8), new THREE.MeshLambertMaterial({ color: 0x7b5b3b }));
+            roof.position.y = 2.5; house.add(roof);
+            const win = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.1), new THREE.MeshBasicMaterial({ color: 0xffdf7a }));
+            win.position.set(0.6, 1.15, 1.22); house.add(win);
+            house.position.set(5.2, 0, -9.2); world.add(house);
+
+            const flowerColors = [0xff4757, 0xffd32a, 0xffffff, 0xff9ff3];
+            [[-4.2, 1.8], [-3.1, -1.7], [-5.5, -1.2], [3.4, -1.8], [4.8, 1.9], [2.2, -2.2], [-1.9, 2.3], [5.8, -1.3]]
+                .forEach(([fx, fz], idx) => {
+                    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.35, 0.08), new THREE.MeshLambertMaterial({ color: 0x4ca635 }));
+                    stem.position.set(fx, 0.17, fz); world.add(stem);
+                    const petal = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), new THREE.MeshLambertMaterial({ color: flowerColors[idx % flowerColors.length] }));
+                    petal.position.set(fx, 0.40, fz); world.add(petal);
+                });
+
+            cloudsGroup = new THREE.Group();
+            const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+            [[-8, 9.5, -11, 4.2, 1.4], [1.5, 10.5, -13, 5.0, 1.8], [9.5, 9.0, -10, 3.8, 1.3], [-3.0, 8.8, -16, 4.5, 1.5]]
+                .forEach(([cx, cy, cz, cw, cd]) => {
+                    const cloud = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.55, cd), cloudMat);
+                    cloud.position.set(cx, cy, cz); cloudsGroup.add(cloud);
+                });
+            world.add(cloudsGroup);
+
+            const starCount = 180;
+            const starPos = new Float32Array(starCount * 3);
+            for (let i = 0; i < starCount; i++) {
+                starPos[i * 3] = (Math.random() - 0.5) * 45;
+                starPos[i * 3 + 1] = 4 + Math.random() * 18;
+                starPos[i * 3 + 2] = -10 - Math.random() * 15;
+            }
+            const starGeo = new THREE.BufferGeometry();
+            starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+            starsPoints = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffe4b5, size: 0.16, transparent: true, opacity: 0 }));
+            world.add(starsPoints);
+
+            touchOrbMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(0.28, 16, 16),
+                new THREE.MeshBasicMaterial({ color: 0xfff0b3, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+            );
+            world.add(touchOrbMesh);
+
+            shockwaveMesh = new THREE.Mesh(
+                new THREE.RingGeometry(0.2, 0.42, 32),
+                new THREE.MeshBasicMaterial({ color: 0xffaa33, side: THREE.DoubleSide, transparent: true, opacity: 0, blending: THREE.AdditiveBlending })
+            );
+            world.add(shockwaveMesh);
+
+            const ember3DCount = 120;
+            const ePos = new Float32Array(ember3DCount * 3);
+            const eVel = [];
+            for (let i = 0; i < ember3DCount; i++) {
+                ePos[i * 3] = (Math.random() - 0.5) * 9;
+                ePos[i * 3 + 1] = Math.random() * 5;
+                ePos[i * 3 + 2] = (Math.random() - 0.5) * 4;
+                eVel.push({ vy: 0.6 + Math.random() * 1.4, phase: Math.random() * Math.PI * 2 });
+            }
+            const eGeo = new THREE.BufferGeometry();
+            eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+            burstParticles3D = new THREE.Points(eGeo, new THREE.PointsMaterial({ color: 0xff8822, size: 0.14, transparent: true, opacity: 0, blending: THREE.AdditiveBlending }));
+            burstParticles3D.userData.vel = eVel;
+            world.add(burstParticles3D);
+
+            scene.add(world);
+        }
+
+        function getFireTextLayout(w, h) {
+            const isPortrait = h > w;
+            const baseWidth = Math.min(w * 0.90, 1100);
+            const firstSize = Math.floor(clamp(baseWidth / 8.2, 26, isPortrait ? 64 : 102));
+            const lastSize = Math.floor(firstSize * 0.68);
+            const centerY = isPortrait ? h * 0.44 : h * 0.45;
+            return {
+                cx: w / 2,
+                y1: centerY - firstSize * 0.42,
+                y2: centerY + firstSize * 0.52,
+                firstSize, lastSize,
+                dividerY: centerY + firstSize * 0.06,
+                dividerHalfW: Math.min(w * 0.32, firstSize * 3.8)
+            };
+        }
+
+        function rebuildFireTextMap() {
+            const w = fireCanvas.width, h = fireCanvas.height;
+            if (w === 0 || h === 0) return;
+            textEmitPoints = [];
+            const off = document.createElement('canvas');
+            off.width = w; off.height = h;
+            const octx = off.getContext('2d');
+            const layout = getFireTextLayout(w, h);
+            octx.fillStyle = '#ffffff';
+            octx.textAlign = 'center';
+            octx.textBaseline = 'middle';
+            octx.font = `900 ${layout.firstSize}px "Cinzel Decorative", "Orbitron", serif`;
+            octx.fillText(TARGET_FIRST_NAME, layout.cx, layout.y1);
+            octx.font = `900 ${layout.lastSize}px "Orbitron", "Cinzel Decorative", sans-serif`;
+            octx.fillText(TARGET_LAST_NAME, layout.cx, layout.y2);
+
+            const imgData = octx.getImageData(0, 0, w, h).data;
+            const step = Math.max(4, Math.floor(Math.min(w, h) / 140));
+            for (let y = 0; y < h; y += step) {
+                for (let x = 0; x < w; x += step) {
+                    const idx = (y * w + x) * 4 + 3;
+                    if (imgData[idx] > 140) {
+                        const aboveIdx = ((Math.max(0, y - step)) * w + x) * 4 + 3;
+                        textEmitPoints.push({ x, y, isTopEdge: imgData[aboveIdx] < 100 });
+                    }
+                }
+            }
+        }
+
+        function spawn2DBurst(sx, sy, count = 70) {
+            const theme = FIRE_THEMES[currentThemeIdx];
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = (2.5 + Math.random() * 11) * dpr;
+                burstSparks2D.push({
+                    x: sx, y: sy,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 1.5,
+                    life: 1, decay: 0.015 + Math.random() * 0.022,
+                    size: (2 + Math.random() * 5) * dpr,
+                    color: theme.sparkHex[Math.floor(Math.random() * theme.sparkHex.length)]
+                });
+            }
+        }
+
+        function projectTo2D(vec3) {
+            const v = vec3.clone().project(camera);
+            return { x: (v.x * 0.5 + 0.5) * fireCanvas.width, y: (-v.y * 0.5 + 0.5) * fireCanvas.height };
+        }
+
+        function renderFireOverlay(dt, timeNow) {
+            const w = fireCanvas.width, h = fireCanvas.height;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const theme = FIRE_THEMES[currentThemeIdx];
+            fctx.clearRect(0, 0, w, h);
+
+            if (screenFlashAlpha > 0.005) {
+                fctx.save();
+                const grad = fctx.createRadialGradient(w / 2, h * 0.48, 10, w / 2, h * 0.48, Math.max(w, h) * 0.65);
+                grad.addColorStop(0, `rgba(255, 245, 210, ${screenFlashAlpha})`);
+                grad.addColorStop(0.4, `rgba(255, 130, 30, ${screenFlashAlpha * 0.55})`);
+                grad.addColorStop(1, 'rgba(0,0,0,0)');
+                fctx.fillStyle = grad; fctx.fillRect(0, 0, w, h); fctx.restore();
+                screenFlashAlpha = Math.max(0, screenFlashAlpha - dt * 1.45);
+            }
+
+            fctx.save();
+            fctx.globalCompositeOperation = 'lighter';
+            for (let i = burstSparks2D.length - 1; i >= 0; i--) {
+                const p = burstSparks2D[i];
+                p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy = p.vy * 0.96 + 0.08 * dpr; p.life -= p.decay;
+                if (p.life <= 0) { burstSparks2D.splice(i, 1); continue; }
+                fctx.globalAlpha = clamp(p.life, 0, 1); fctx.fillStyle = p.color;
+                fctx.beginPath(); fctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2); fctx.fill();
+            }
+            fctx.restore();
+
+            if (fireRevealProgress <= 0.01) return;
+
+            const layout = getFireTextLayout(w, h);
+            const revealEase = easeOutCubic(fireRevealProgress);
+
+            if (textEmitPoints.length > 0) {
+                const spawnCount = Math.floor(clamp(w / 26, 18, 48) * revealEase);
+                const halfSpread = (w * 0.52) * revealEase;
+                for (let i = 0; i < spawnCount; i++) {
+                    const pt = textEmitPoints[Math.floor(Math.random() * textEmitPoints.length)];
+                    if (Math.abs(pt.x - layout.cx) > halfSpread) continue;
+                    fireParticles.push({
+                        x: pt.x + (Math.random() - 0.5) * 6 * dpr,
+                        y: pt.y + (Math.random() - 0.5) * 4 * dpr,
+                        vx: (Math.random() - 0.5) * 1.1 * dpr,
+                        vy: -(1.8 + Math.random() * (pt.isTopEdge ? 4.4 : 2.6)) * dpr,
+                        size: (pt.isTopEdge ? 10 + Math.random() * 14 : 6 + Math.random() * 9) * dpr,
+                        life: 1, decay: 0.024 + Math.random() * 0.028, wobble: Math.random() * Math.PI * 2
+                    });
+                }
+                if (Math.random() < 0.75) {
+                    const pt = textEmitPoints[Math.floor(Math.random() * textEmitPoints.length)];
+                    if (Math.abs(pt.x - layout.cx) <= halfSpread) {
+                        emberParticles.push({
+                            x: pt.x, y: pt.y,
+                            vx: (Math.random() - 0.5) * 1.8 * dpr,
+                            vy: -(2.5 + Math.random() * 4.5) * dpr,
+                            size: (1.5 + Math.random() * 2.5) * dpr,
+                            life: 1, decay: 0.012 + Math.random() * 0.016
+                        });
+                    }
+                }
+            }
+
+            fctx.save();
+            fctx.globalCompositeOperation = 'lighter';
+            const auraPulse = 1 + Math.sin(timeNow * 7) * 0.06;
+            const auraGrad = fctx.createRadialGradient(layout.cx, layout.dividerY, 10, layout.cx, layout.dividerY, layout.firstSize * 5.2 * auraPulse);
+            auraGrad.addColorStop(0, theme.glowColor.replace('0.95', (0.36 * revealEase).toFixed(2)));
+            auraGrad.addColorStop(0.55, theme.glowColor.replace('0.95', (0.12 * revealEase).toFixed(2)));
+            auraGrad.addColorStop(1, 'rgba(0,0,0,0)');
+            fctx.fillStyle = auraGrad; fctx.fillRect(0, 0, w, h);
+
+            for (let i = fireParticles.length - 1; i >= 0; i--) {
+                const f = fireParticles[i];
+                f.wobble += 0.14; f.x += f.vx + Math.sin(f.wobble) * 0.75 * dpr; f.y += f.vy; f.life -= f.decay;
+                if (f.life <= 0) { fireParticles.splice(i, 1); continue; }
+                const rad = f.size * (0.35 + f.life * 0.85);
+                const g = fctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rad);
+                fctx.globalAlpha = f.life * 0.68;
+                g.addColorStop(0, f.life > 0.6 ? theme.sparkHex[0] : theme.sparkHex[1]);
+                g.addColorStop(0.45, f.life > 0.35 ? theme.sparkHex[2] : theme.sparkHex[3]);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                fctx.fillStyle = g; fctx.beginPath(); fctx.arc(f.x, f.y, rad, 0, Math.PI * 2); fctx.fill();
+            }
+            fctx.restore();
+
+            fctx.save();
+            const clipHalfW = (w * 0.55) * revealEase;
+            fctx.beginPath(); fctx.rect(layout.cx - clipHalfW, 0, clipHalfW * 2, h); fctx.clip();
+
+            const scalePop = lerp(0.72, 1.0, revealEase) + Math.sin(timeNow * 3.2) * 0.008;
+            fctx.translate(layout.cx, layout.dividerY); fctx.scale(scalePop, scalePop); fctx.translate(-layout.cx, -layout.dividerY);
+            fctx.textAlign = 'center'; fctx.textBaseline = 'middle';
+
+            const drawFieryLine = (text, yPos, fontStr, size) => {
+                fctx.font = fontStr;
+                fctx.save();
+                fctx.shadowColor = theme.glowColor; fctx.shadowBlur = 32 * dpr;
+                fctx.fillStyle = theme.gradStops[2]; fctx.fillText(text, layout.cx, yPos);
+                fctx.restore();
+
+                fctx.lineWidth = Math.max(4, size * 0.11); fctx.lineJoin = 'round';
+                fctx.strokeStyle = 'rgba(20, 6, 6, 0.85)'; fctx.strokeText(text, layout.cx, yPos);
+
+                const tGrad = fctx.createLinearGradient(0, yPos - size * 0.55, 0, yPos + size * 0.55);
+                tGrad.addColorStop(0.0, theme.gradStops[0]);
+                tGrad.addColorStop(0.32, theme.gradStops[1]);
+                tGrad.addColorStop(0.70, theme.gradStops[2]);
+                tGrad.addColorStop(1.0, theme.gradStops[3]);
+                fctx.fillStyle = tGrad; fctx.fillText(text, layout.cx, yPos);
+
+                fctx.lineWidth = Math.max(1.2, size * 0.025);
+                fctx.strokeStyle = theme.strokeColor; fctx.strokeText(text, layout.cx, yPos);
+            };
+
+            drawFieryLine(TARGET_FIRST_NAME, layout.y1, `900 ${layout.firstSize}px "Cinzel Decorative", "Orbitron", serif`, layout.firstSize);
+
+            const divW = layout.dividerHalfW * revealEase;
+            const divGrad = fctx.createLinearGradient(layout.cx - divW, 0, layout.cx + divW, 0);
+            divGrad.addColorStop(0, 'rgba(255, 120, 0, 0)');
+            divGrad.addColorStop(0.5, theme.gradStops[0]);
+            divGrad.addColorStop(1, 'rgba(255, 120, 0, 0)');
+            fctx.fillStyle = divGrad; fctx.fillRect(layout.cx - divW, layout.dividerY - 1.5 * dpr, divW * 2, 3 * dpr);
+
+            fctx.save();
+            fctx.translate(layout.cx, layout.dividerY); fctx.rotate(Math.PI / 4);
+            fctx.fillStyle = '#ffffff'; fctx.shadowColor = theme.glowColor; fctx.shadowBlur = 14 * dpr;
+            const dm = 5 * dpr; fctx.fillRect(-dm / 2, -dm / 2, dm, dm);
+            fctx.restore();
+
+            drawFieryLine(TARGET_LAST_NAME, layout.y2, `900 ${layout.lastSize}px "Orbitron", "Cinzel Decorative", sans-serif`, layout.lastSize);
+            fctx.restore();
+
+            fctx.save();
+            fctx.globalCompositeOperation = 'lighter';
+            for (let i = emberParticles.length - 1; i >= 0; i--) {
+                const e = emberParticles[i];
+                e.x += e.vx + Math.sin(timeNow * 6 + i) * 0.4 * dpr; e.y += e.vy; e.life -= e.decay;
+                if (e.life <= 0) { emberParticles.splice(i, 1); continue; }
+                fctx.globalAlpha = e.life; fctx.fillStyle = theme.sparkHex[0];
+                fctx.beginPath(); fctx.arc(e.x, e.y, e.size, 0, Math.PI * 2); fctx.fill();
+            }
+            fctx.restore();
+        }
+
+        function initAudio() {
+            if (audioReady || typeof Tone === 'undefined') return;
+            try {
+                synthStep = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.005, decay: 0.08, sustain: 0 } }).toDestination();
+                synthStep.volume.value = -18;
+                synthChime = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'triangle' }, envelope: { attack: 0.02, decay: 0.9, sustain: 0.15, release: 1.4 } }).toDestination();
+                synthChime.volume.value = -9;
+                const filter = new Tone.Filter(520, 'bandpass').toDestination();
+                noiseWhoosh = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.15, decay: 1.4, sustain: 0.1, release: 1.2 } }).connect(filter);
+                noiseWhoosh.volume.value = -8;
+                synthPad = new Tone.PolySynth(Tone.Synth, { oscillator: { type: 'sawtooth' }, envelope: { attack: 0.6, decay: 1.2, sustain: 0.4, release: 2.2 } });
+                const padFilter = new Tone.Filter(700, 'lowpass').toDestination();
+                synthPad.connect(padFilter); synthPad.volume.value = -16;
+                audioReady = true;
+            } catch (e) { console.warn('Audio init skipped:', e); }
+        }
+
+        function playSoundEffect(type) {
+            if (!soundEnabled || !audioReady) return;
+            try {
+                if (type === 'step') synthStep.triggerAttackRelease('C2', '32n');
+                else if (type === 'touch') synthChime.triggerAttackRelease(['E5', 'B5', 'E6'], '2n');
+                else if (type === 'fire') {
+                    noiseWhoosh.triggerAttackRelease('1.2');
+                    synthPad.triggerAttackRelease(['D3', 'A3', 'D4', 'F#4'], '2n');
+                }
+            } catch (e) {}
+        }
+
+        function setPhaseBadge(text, colorClass) {
+            if (currentPhaseLabel === text) return;
+            currentPhaseLabel = text;
+            const textEl = document.getElementById('phase-text');
+            const dotEl = document.getElementById('phase-dot');
+            if (textEl) textEl.textContent = text;
+            if (dotEl) dotEl.className = `w-2.5 h-2.5 rounded-full dot-pulse inline-block ${colorClass}`;
+        }
+
+        function resetAnimation() {
+            animTime = 0; lastFootstepTime = 0; touchTriggered = false; revealTriggered = false;
+            fireRevealProgress = 0; screenFlashAlpha = 0;
+            fireParticles = []; emberParticles = []; burstSparks2D = [];
+            if (touchOrbMesh) touchOrbMesh.material.opacity = 0;
+            if (shockwaveMesh) { shockwaveMesh.material.opacity = 0; shockwaveMesh.scale.setScalar(1); }
+            setPhaseBadge("Walking From Both Sides...", "bg-sky-400");
+        }
+
+        function updateScene(dt) {
+            animTime += dt;
+            const theme = FIRE_THEMES[currentThemeIdx];
+
+            if (cloudsGroup) {
+                cloudsGroup.children.forEach((c, idx) => {
+                    c.position.x += dt * (0.28 + idx * 0.05);
+                    if (c.position.x > 14) c.position.x = -14;
+                });
+            }
+
+            if (animTime < T_WALK_END) {
+                setPhaseBadge("Walking Closer...", "bg-sky-400");
+                const p = easeOutCubic(animTime / T_WALK_END);
+                const walkFreq = animTime * 7.8;
+                const walkFade = clamp((T_WALK_END - animTime) * 1.8, 0, 1);
+                const swing = Math.sin(walkFreq) * 0.65 * walkFade;
+
+                if (animTime - lastFootstepTime > 0.40 && walkFade > 0.3) {
+                    lastFootstepTime = animTime; playSoundEffect('step');
+                }
+
+                girlRig.root.position.set(lerp(-5.8, -1.12, p), 0, 0.15);
+                girlRig.root.rotation.y = lerp(Math.PI / 2, 0.58, clamp((p - 0.72) / 0.28, 0, 1));
+                girlRig.bodyGroup.position.y = Math.abs(Math.sin(walkFreq)) * 0.08 * walkFade;
+                girlRig.leftLeg.rotation.x = swing; girlRig.rightLeg.rotation.x = -swing;
+                girlRig.leftArm.rotation.x = -swing * 0.85; girlRig.rightArm.rotation.x = swing * 0.85;
+                girlRig.leftArm.rotation.z = 0.08; girlRig.rightArm.rotation.z = -0.08;
+                girlRig.head.rotation.y = 0;
+
+                boyRig.root.position.set(lerp(5.8, 1.12, p), 0, 0.15);
+                boyRig.root.rotation.y = lerp(-Math.PI / 2, -0.58, clamp((p - 0.72) / 0.28, 0, 1));
+                boyRig.bodyGroup.position.y = Math.abs(Math.sin(walkFreq + 0.6)) * 0.08 * walkFade;
+                boyRig.leftLeg.rotation.x = -swing; boyRig.rightLeg.rotation.x = swing;
+                boyRig.leftArm.rotation.x = swing * 0.85; boyRig.rightArm.rotation.x = -swing * 0.85;
+                boyRig.leftArm.rotation.z = 0.08; boyRig.rightArm.rotation.z = -0.08;
+                boyRig.head.rotation.y = 0;
+
+            } else if (animTime < T_REACH_END) {
+                setPhaseBadge("Reaching Out...", "bg-amber-300");
+                const p = easeInOutCubic((animTime - T_WALK_END) / (T_REACH_END - T_WALK_END));
+
+                girlRig.root.position.set(-1.12, 0, 0.15); girlRig.root.rotation.y = 0.58;
+                girlRig.bodyGroup.position.y = 0; girlRig.leftLeg.rotation.x = 0; girlRig.rightLeg.rotation.x = 0;
+                girlRig.leftArm.rotation.z = lerp(0.08, 1.32, p); girlRig.leftArm.rotation.x = lerp(0, -0.42, p);
+                girlRig.rightArm.rotation.z = -0.12; girlRig.rightArm.rotation.x = 0;
+                girlRig.head.rotation.y = lerp(0, 0.25, p);
+
+                boyRig.root.position.set(1.12, 0, 0.15); boyRig.root.rotation.y = -0.58;
+                boyRig.bodyGroup.position.y = 0; boyRig.leftLeg.rotation.x = 0; boyRig.rightLeg.rotation.x = 0;
+                boyRig.rightArm.rotation.z = lerp(-0.08, -1.32, p); boyRig.rightArm.rotation.x = lerp(0, -0.42, p);
+                boyRig.leftArm.rotation.z = 0.12; boyRig.leftArm.rotation.x = 0;
+                boyRig.head.rotation.y = lerp(0, -0.25, p);
+
+            } else if (animTime < T_HOLD_TOUCH) {
+                setPhaseBadge("Hands Touched ✨", "bg-yellow-300");
+                const gPos = new THREE.Vector3(), bPos = new THREE.Vector3();
+                girlRig.touchTip.getWorldPosition(gPos); boyRig.touchTip.getWorldPosition(bPos);
+                const mid = gPos.clone().add(bPos).multiplyScalar(0.5);
+
+                if (!touchTriggered) {
+                    touchTriggered = true; screenFlashAlpha = 0.85; playSoundEffect('touch');
+                    const pt2D = projectTo2D(mid); spawn2DBurst(pt2D.x, pt2D.y, 85);
+                }
+
+                const holdP = (animTime - T_REACH_END) / (T_HOLD_TOUCH - T_REACH_END);
+                touchOrbMesh.position.copy(mid);
+                touchOrbMesh.scale.setScalar(0.6 + Math.sin(holdP * Math.PI) * 1.45);
+                touchOrbMesh.material.opacity = 0.95;
+
+                shockwaveMesh.position.copy(mid); shockwaveMesh.lookAt(camera.position);
+                shockwaveMesh.scale.setScalar(1 + holdP * 7.5);
+                shockwaveMesh.material.opacity = (1 - holdP) * 0.9;
+                shockwaveMesh.material.color.setHex(theme.lightColor);
+
+                const vib = Math.sin(animTime * 45) * 0.025;
+                girlRig.leftArm.rotation.z = 1.32 + vib; boyRig.rightArm.rotation.z = -1.32 - vib;
+
+            } else {
+                setPhaseBadge("🔥 SOUMYAJIT MANDAL 🔥", "bg-orange-500");
+                if (!revealTriggered) {
+                    revealTriggered = true; screenFlashAlpha = 0.65; playSoundEffect('fire');
+                    spawn2DBurst(fireCanvas.width / 2, fireCanvas.height * 0.45, 110);
+                }
+
+                const sepT = clamp((animTime - T_HOLD_TOUCH) / (T_SEPARATE_END - T_HOLD_TOUCH), 0, 1);
+                const sepEase = easeOutCubic(sepT);
+                const idleBob = Math.sin((animTime - T_SEPARATE_END) * 2.4);
+
+                fireRevealProgress = clamp(sepT * 1.15, 0, 1);
+                touchOrbMesh.material.opacity = Math.max(0, (1 - sepT * 2.2) * 0.9);
+                shockwaveMesh.material.opacity = 0;
+
+                girlRig.root.position.set(lerp(-1.12, -2.95, sepEase), 0, lerp(0.15, 0.35, sepEase));
+                girlRig.root.rotation.y = lerp(0.58, 0.28, sepEase);
+                girlRig.leftArm.rotation.z = lerp(1.32, 0.16, sepEase); girlRig.leftArm.rotation.x = lerp(-0.42, 0, sepEase);
+                girlRig.rightArm.rotation.z = lerp(-0.12, -2.45 + Math.sin(animTime * 5) * 0.22, clamp((sepT - 0.5) * 2, 0, 1));
+                girlRig.head.rotation.y = lerp(0.25, 0.08 + Math.sin(animTime * 1.4) * 0.08, sepEase);
+                girlRig.bodyGroup.position.y = sepT >= 1 ? Math.abs(idleBob) * 0.04 : Math.abs(Math.sin(sepT * Math.PI * 3)) * 0.07;
+
+                boyRig.root.position.set(lerp(1.12, 2.95, sepEase), 0, lerp(0.15, 0.35, sepEase));
+                boyRig.root.rotation.y = lerp(-0.58, -0.28, sepEase);
+                boyRig.rightArm.rotation.z = lerp(-1.32, -0.16, sepEase); boyRig.rightArm.rotation.x = lerp(-0.42, 0, sepEase);
+                boyRig.leftArm.rotation.z = lerp(0.12, 2.35 + Math.sin(animTime * 4.5 + 1) * 0.16, clamp((sepT - 0.5) * 2, 0, 1));
+                boyRig.head.rotation.y = lerp(-0.25, -0.08 + Math.sin(animTime * 1.3) * 0.08, sepEase);
+                boyRig.bodyGroup.position.y = sepT >= 1 ? Math.abs(idleBob) * 0.04 : Math.abs(Math.sin(sepT * Math.PI * 3)) * 0.07;
+            }
+
+            const fireIntensity = clamp((animTime - T_REACH_END) / 2.0, 0, 1);
+            const daySky = new THREE.Color(0x7cc4fa);
+            const targetSky = daySky.clone().lerp(theme.skyNight, easeInOutCubic(fireIntensity) * 0.92);
+            scene.background.copy(targetSky); scene.fog.color.copy(targetSky);
+
+            if (starsPoints) starsPoints.material.opacity = fireIntensity * 0.85;
+            if (burstParticles3D) {
+                burstParticles3D.material.opacity = fireRevealProgress * 0.85;
+                burstParticles3D.material.color.setHex(theme.lightColor);
+                const posArr = burstParticles3D.geometry.attributes.position.array;
+                const vels = burstParticles3D.userData.vel;
+                for (let i = 0; i < vels.length; i++) {
+                    posArr[i * 3 + 1] += vels[i].vy * dt;
+                    posArr[i * 3] += Math.sin(animTime * 2 + vels[i].phase) * 0.4 * dt;
+                    if (posArr[i * 3 + 1] > 6.0) { posArr[i * 3 + 1] = 0.1; posArr[i * 3] = (Math.random() - 0.5) * 8; }
+                }
+                burstParticles3D.geometry.attributes.position.needsUpdate = true;
+            }
+
+            sunLight.intensity = lerp(1.15, 0.42, fireIntensity);
+            ambientLight.intensity = lerp(0.75, 0.42, fireIntensity);
+            const flicker = 1 + Math.sin(animTime * 19) * 0.14 + Math.cos(animTime * 31) * 0.08;
+            firePointLight.color.setHex(theme.lightColor);
+            firePointLight.intensity = (fireIntensity * 3.2) * flicker;
+
+            const w = stageContainer.clientWidth || window.innerWidth;
+            const h = stageContainer.clientHeight || window.innerHeight;
+            const baseDist = h > w ? 9.8 : 7.6;
+
+            let camDist = baseDist, camY = 2.55;
+            if (animTime < T_HOLD_TOUCH) {
+                const zP = easeInOutCubic(clamp((animTime - 1.5) / 2.8, 0, 1));
+                camDist = lerp(baseDist + 1.0, baseDist - 1.2, zP);
+                camY = lerp(2.7, 2.25, zP);
+            } else {
+                const outP = easeOutCubic(clamp((animTime - T_HOLD_TOUCH) / 1.5, 0, 1));
+                camDist = lerp(baseDist - 1.2, baseDist + 0.5, outP);
+                camY = lerp(2.25, 2.5, outP);
+            }
+
+            const totalYaw = userOrbitYaw + Math.sin(animTime * 0.45) * 0.08;
+            const totalPitch = clamp(userOrbitPitch, -0.22, 0.35);
+            camera.position.set(Math.sin(totalYaw) * camDist, camY + totalPitch * 4.5, Math.cos(totalYaw) * camDist);
+            camera.lookAt(0, 1.85, 0);
+        }
+
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-msg');
+            if (!toast || !msgEl) return;
+            msgEl.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+                toast.classList.remove('translate-y-0', 'opacity-100');
+            }, 2600);
+        }
+
+        function setupPortfolioUI() {
+            const yearSpan = document.getElementById('year-span');
+            if (yearSpan) yearSpan.textContent = new Date().getFullYear();
+
+            const menuBtn = document.getElementById('mobile-menu-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const menuIconPath = document.getElementById('menu-icon-path');
+
+            if (menuBtn && mobileMenu) {
+                menuBtn.addEventListener('click', () => {
+                    const isHidden = mobileMenu.classList.toggle('hidden');
+                    menuIconPath.setAttribute('d', isHidden ? 'M4 6h16M4 12h16M4 18h16' : 'M6 18L18 6M6 6l12 12');
+                });
+                document.querySelectorAll('.mobile-nav-link').forEach((link) => {
+                    link.addEventListener('click', () => {
+                        mobileMenu.classList.add('hidden');
+                        menuIconPath.setAttribute('d', 'M4 6h16M4 12h16M4 18h16');
+                    });
+                });
+            }
+
+            const copyBtn = document.getElementById('btn-copy-email');
+            const copyText = document.getElementById('copy-btn-text');
+            if (copyBtn) {
+                copyBtn.addEventListener('click', () => {
+                    try {
+                        const tempInput = document.createElement('textarea');
+                        tempInput.value = 'sm9175955@gmail.com';
+                        tempInput.setAttribute('readonly', '');
+                        tempInput.style.position = 'absolute';
+                        tempInput.style.left = '-9999px';
+                        document.body.appendChild(tempInput);
+                        tempInput.select();
+                        document.execCommand('copy');
+                        document.body.removeChild(tempInput);
+                        if (copyText) copyText.textContent = 'Copied!';
+                        showToast('Email copied: sm9175955@gmail.com');
+                        setTimeout(() => { if (copyText) copyText.textContent = 'Copy Email'; }, 2200);
+                    } catch (err) {
+                        showToast('Email: sm9175955@gmail.com');
+                    }
+                });
+            }
+
+            if ('IntersectionObserver' in window) {
+                const revealObs = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            revealObs.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.12 });
+                document.querySelectorAll('.reveal-section').forEach((sec) => revealObs.observe(sec));
+
+                const heroObs = new IntersectionObserver((entries) => {
+                    entries.forEach((entry) => {
+                        isHeroInView = entry.isIntersecting;
+                        if (isHeroInView) lastFrameTime = performance.now();
+                    });
+                }, { threshold: 0.02 });
+                heroObs.observe(stageContainer);
+            } else {
+                document.querySelectorAll('.reveal-section').forEach((sec) => sec.classList.add('is-visible'));
+            }
+        }
+
+        function handleResize() {
+            if (!stageContainer) return;
+            const w = stageContainer.clientWidth || window.innerWidth;
+            const h = stageContainer.clientHeight || window.innerHeight;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            if (renderer && camera) {
+                camera.aspect = w / h; camera.updateProjectionMatrix();
+                renderer.setSize(w, h); renderer.setPixelRatio(dpr);
+            }
+            if (fireCanvas) {
+                fireCanvas.width = Math.floor(w * dpr);
+                fireCanvas.height = Math.floor(h * dpr);
+                rebuildFireTextMap();
+            }
+        }
+
+        function setupHeroControls() {
+            const onDown = (x, y) => { isDragging = true; prevPointer.x = x; prevPointer.y = y; };
+            const onMove = (x, y) => {
+                if (!isDragging) return;
+                userOrbitYaw = clamp(userOrbitYaw - (x - prevPointer.x) * 0.0055, -0.75, 0.75);
+                userOrbitPitch = clamp(userOrbitPitch + (y - prevPointer.y) * 0.0045, -0.2, 0.35);
+                prevPointer.x = x; prevPointer.y = y;
+            };
+            const onUp = () => { isDragging = false; };
+
+            threeCanvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+            window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', onUp);
+            threeCanvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) onDown(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+            threeCanvas.addEventListener('touchmove', (e) => { if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+            window.addEventListener('touchend', onUp);
+
+            document.getElementById('btn-replay').addEventListener('click', () => {
+                userOrbitYaw = 0; userOrbitPitch = 0; resetAnimation();
+            });
+
+            document.getElementById('btn-theme').addEventListener('click', () => {
+                currentThemeIdx = (currentThemeIdx + 1) % FIRE_THEMES.length;
+                const th = FIRE_THEMES[currentThemeIdx];
+                document.getElementById('theme-icon').textContent = th.icon;
+                document.getElementById('theme-label').textContent = th.name;
+                if (fireRevealProgress > 0.3) spawn2DBurst(fireCanvas.width / 2, fireCanvas.height * 0.45, 65);
+            });
+
+            document.getElementById('btn-sound').addEventListener('click', async () => {
+                try {
+                    if (typeof Tone !== 'undefined' && Tone.context.state !== 'running') await Tone.start();
+                    initAudio();
+                    soundEnabled = !soundEnabled;
+                    document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+                    document.getElementById('sound-label').textContent = soundEnabled ? 'Sound On' : 'Sound Off';
+                    if (soundEnabled) playSoundEffect('touch');
+                } catch (err) { console.warn('Sound toggle failed:', err); }
+            });
+        }
+
+        function initApp() {
+            try {
+                stageContainer = document.getElementById('stage-container');
+                threeCanvas = document.getElementById('three-canvas');
+                fireCanvas = document.getElementById('fire-canvas');
+                fctx = fireCanvas.getContext('2d');
+
+                scene = new THREE.Scene();
+                scene.background = new THREE.Color(0x7cc4fa);
+                scene.fog = new THREE.FogExp2(0x7cc4fa, 0.028);
+
+                const w = stageContainer.clientWidth || window.innerWidth;
+                const h = stageContainer.clientHeight || window.innerHeight;
+                camera = new THREE.PerspectiveCamera(46, w / h, 0.1, 100);
+                camera.position.set(0, 2.7, 8.5);
+
+                renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, antialias: true, powerPreference: 'high-performance' });
+                renderer.shadowMap.enabled = true;
+                renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+                ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+                scene.add(ambientLight);
+
+                sunLight = new THREE.DirectionalLight(0xfff5de, 1.15);
+                sunLight.position.set(7, 13, 8); sunLight.castShadow = true;
+                sunLight.shadow.mapSize.width = 1024; sunLight.shadow.mapSize.height = 1024;
+                scene.add(sunLight);
+
+                firePointLight = new THREE.PointLight(0xff6b1a, 0, 14);
+                firePointLight.position.set(0, 2.3, 1.2);
+                scene.add(firePointLight);
+
+                buildMinecraftWorld();
+                girlRig = buildGirlCharacter();
+                boyRig = buildBoyCharacter();
+                scene.add(girlRig.root); scene.add(boyRig.root);
+
+                setupHeroControls(); setupPortfolioUI(); handleResize();
+                window.addEventListener('resize', handleResize);
+
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(() => rebuildFireTextMap());
+                }
+
+                resetAnimation();
+                lastFrameTime = performance.now();
+                requestAnimationFrame(animateLoop);
+            } catch (err) { console.error('Initialization error:', err); }
+        }
+
+        function animateLoop(now) {
+            requestAnimationFrame(animateLoop);
+            if (!isHeroInView) return;
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+            lastFrameTime = now;
+            updateScene(dt);
+            renderer.render(scene, camera);
+            renderFireOverlay(dt, now / 1000);
+        }
+
+        window.onload = function () { initApp(); };
+    </script>
+</body>
+</html>
